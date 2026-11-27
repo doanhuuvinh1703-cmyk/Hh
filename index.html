@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trợ Lý AI - Chatbot Thông Minh</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+    <!-- Tải Google Fonts: Inter -->
+    <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
+    <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
+    <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet">
+    <!-- Tải Marked.js để định dạng văn bản Markdown từ AI đẹp mắt hơn -->
+    <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Tùy chỉnh thanh cuộn cho gọn gàng */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Hiệu ứng chấm nhảy (Typing Indicator) */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+        .typing-dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+        @keyframes typingBounce {
+            0%, 80%, 100% { 
+                transform: scale(0.6);
+                opacity: 0.4;
+            }
+            40% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Định dạng nội dung Markdown trong tin nhắn AI */
+        .prose-ai p {
+            margin-bottom: 0.5rem;
+        }
+        .prose-ai p:last-child {
+            margin-bottom: 0;
+        }
+        .prose-ai ul {
+            list-style-type: disc;
+            padding-left: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+        .prose-ai ol {
+            list-style-type: decimal;
+            padding-left: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+        .prose-ai code {
+            background-color: #f1f5f9;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.375rem;
+            font-size: 0.875em;
+            color: #0f172a;
+        }
+        .prose-ai pre {
+            background-color: #1e293b;
+            color: #f8fafc;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+        }
+        .prose-ai pre code {
+            background-color: transparent;
+            color: inherit;
+            padding: 0;
+        }
+        .prose-ai strong {
+            font-weight: 600;
+        }
+
+        /* Hiệu ứng xuất hiện tin nhắn */
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .message-animate {
+            animation: fadeSlideUp 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-[100dvh] flex flex-col items-center justify-center sm:p-4">
+
+    <!-- Container chính của ứng dụng -->
+    <div class="w-full max-w-4xl h-full sm:h-[92vh] bg-white sm:rounded-2xl shadow-xl border border-slate-200/80 flex flex-col overflow-hidden">
+        
+        <!-- Header (Thanh tiêu đề trên cùng) -->
+        <header class="px-4 sm:px-6 py-3.5 bg-white border-b border-slate-100 flex items-center justify-between shrink-0 z-10">
+            <div class="flex items-center gap-3">
+                <!-- Logo / Avatar AI -->
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 8V4H8"/>
+                        <rect width="16" height="12" x="4" y="8" rx="2"/>
+                        <path d="M2 14h2"/>
+                        <path d="M20 14h2"/>
+                        <path d="M15 13v2"/>
+                        <path d="M9 13v2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-800 text-base sm:text-lg leading-tight">Trợ Lý AI</h1>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-xs text-slate-500 font-medium">Sẵn sàng hỗ trợ</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nút Xóa đoạn chat -->
+            <button id="clearChatBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors duration-200 border border-slate-200 hover:border-rose-200">
+                <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    <line x1="10" x2="10" y1="11" y2="17"/>
+                    <line x1="14" x2="14" y1="11" y2="17"/>
+                </svg>
+                <span>Xóa đoạn chat</span>
+            </button>
+        </header>
+
+        <!-- Khu vực hiển thị khung chat -->
+        <main id="chatContainer" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-slate-50/50 scroll-smooth">
+            <!-- Lời chào mặc định sẽ được render bằng JS -->
+        </main>
+
+        <!-- Khu vực gợi ý câu hỏi nhanh & Ô nhập tin nhắn -->
+        <footer class="bg-white border-t border-slate-100 p-3 sm:p-4 shrink-0">
+            
+            <!-- Các nút gợi ý câu hỏi nhanh -->
+            <div id="quickPrompts" class="flex items-center gap-2 overflow-x-auto pb-3 mb-1 no-scrollbar">
+                <button type="button" class="quick-prompt-btn shrink-0 px-3.5 py-1.5 text-xs sm:text-sm bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 font-medium rounded-full border border-indigo-100 transition-all duration-150 flex items-center gap-1.5">
+                    <span>⚡</span> Giải thích định luật Ôm
+                </button>
+                <button type="button" class="quick-prompt-btn shrink-0 px-3.5 py-1.5 text-xs sm:text-sm bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 font-medium rounded-full border border-emerald-100 transition-all duration-150 flex items-center gap-1.5">
+                    <span>🍱</span> Gợi ý thực đơn hôm nay
+                </button>
+                <button type="button" class="quick-prompt-btn shrink-0 px-3.5 py-1.5 text-xs sm:text-sm bg-amber-50/80 hover:bg-amber-100 text-amber-700 font-medium rounded-full border border-amber-100 transition-all duration-150 flex items-center gap-1.5">
+                    <span>✍️</span> Viết một đoạn thơ ngắn
+                </button>
+                <button type="button" class="quick-prompt-btn shrink-0 px-3.5 py-1.5 text-xs sm:text-sm bg-sky-50/80 hover:bg-sky-100 text-sky-700 font-medium rounded-full border border-sky-100 transition-all duration-150 flex items-center gap-1.5">
+                    <span>💡</span> Mẹo học tập hiệu quả
+                </button>
+            </div>
+
+            <!-- Form nhập tin nhắn -->
+            <form id="chatForm" class="flex items-end gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 focus-within:border-indigo-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-100 transition-all">
+                <textarea 
+                    id="messageInput" 
+                    rows="1" 
+                    placeholder="Nhập tin nhắn của bạn..." 
+                    class="w-full bg-transparent px-3 py-2 text-sm sm:text-base text-slate-800 placeholder-slate-400 focus:outline-none resize-none max-h-32 leading-relaxed"
+                ></textarea>
+                
+                <button 
+                    id="sendBtn" 
+                    type="submit" 
+                    aria-label="Gửi tin nhắn"
+                    class="p-2.5 sm:px-4 sm:py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-medium rounded-xl shadow-sm transition-all duration-150 flex items-center justify-center gap-1.5 shrink-0"
+                >
+                    <span class="hidden sm:inline text-sm">Gửi</span>
+                    <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </form>
+        </footer>
+    </div>
+
+    <!-- Thông báo nhỏ (Toast) thay cho alert() -->
+    <div id="toastNotification" class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        Đã xóa lịch sử trò chuyện
+    </div>
+
+    <script>
+        // Điền Gemini API key của bạn vào giữa dấu ngoặc kép bên dưới
+        const apiKey = "DAN_GEMINI_API_KEY_CUA_BAN_VAO_DAY";
+        const modelName = "gemini-2.5-flash";
+        const apiUrl = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        // Các phần tử DOM
+        const chatContainer = document.getElementById('chatContainer');
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearChatBtn = document.getElementById('clearChatBtn');
+        const quickPromptBtns = document.querySelectorAll('.quick-prompt-btn');
+        const toastNotification = document.getElementById('toastNotification');
+
+        // Lưu trữ lịch sử hội thoại để AI nhớ ngữ cảnh
+        let conversationHistory = [];
+        let isGenerating = false;
+
+        // Hướng dẫn hệ thống định hình tính cách AI
+        const systemInstruction = {
+            parts: [{
+                text: "Bạn là một trợ lý AI thông minh, thân thiện và nhiệt tình. Hãy luôn trả lời bằng tiếng Việt tự nhiên, rõ ràng, dễ hiểu và mạch lạc. Sử dụng định dạng Markdown (in đậm, gạch đầu dòng) hợp lý để câu trả lời dễ đọc."
+            }]
+        };
+
+        // Hàm hiển thị thông báo Toast
+        function showToast(message) {
+            toastNotification.textContent = message;
+            toastNotification.classList.remove('opacity-0');
+            setTimeout(() => {
+                toastNotification.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // Hàm tự động điều chỉnh chiều cao ô nhập liệu
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+
+        // Hỗ trợ nhấn Enter để gửi (Shift + Enter để xuống dòng)
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!isGenerating && this.value.trim() !== '') {
+                    chatForm.dispatchEvent(new Event('submit'));
+                }
+            }
+        });
+
+        // Hàm cuộn xuống cuối khung chat
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Hàm render lời chào ban đầu
+        function renderWelcomeMessage() {
+            chatContainer.innerHTML = `
+                <div class="flex items-start gap-3 message-animate">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-1">
+                        <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+                        </svg>
+                    </div>
+                    <div class="bg-white border border-slate-200/80 text-slate-700 px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm max-w-[85%] sm:max-w-[75%] text-sm sm:text-base leading-relaxed">
+                        <p class="font-medium text-slate-900 mb-1">Xin chào! 👋</p>
+                        <p>Tôi là trợ lý AI của bạn. Tôi có thể giúp bạn giải đáp thắc mắc, viết nội dung, lên ý tưởng hoặc trò chuyện mỗi ngày. Bạn muốn bắt đầu với chủ đề gì hôm nay?</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Hàm thêm tin nhắn vào giao diện
+        function appendMessage(role, text) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex items-start gap-3 message-animate ${role === 'user' ? 'justify-end' : ''}`;
+
+            if (role === 'user') {
+                const escapedText = text
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/\n/g, "<br>");
+
+                wrapper.innerHTML = `
+                    <div class="bg-indigo-600 text-white px-4 py-3 rounded-2xl rounded-tr-sm shadow-sm max-w-[85%] sm:max-w-[75%] text-sm sm:text-base leading-relaxed break-words">
+                        ${escapedText}
+                    </div>
+                `;
+            } else {
+                const formattedHtml = marked.parse(text);
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-1">
+                        <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+                        </svg>
+                    </div>
+                    <div class="bg-white border border-slate-200/80 text-slate-800 px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm max-w-[85%] sm:max-w-[75%] text-sm sm:text-base leading-relaxed prose-ai break-words">
+                        ${formattedHtml}
+                    </div>
+                `;
+            }
+
+            chatContainer.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        // Hàm hiển thị hiệu ứng đang gõ (Typing Indicator)
+        function showTypingIndicator() {
+            const indicator = document.createElement('div');
+            indicator.id = 'typingIndicator';
+            indicator.className = 'flex items-start gap-3 message-animate';
+            indicator.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-1">
+                    <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+                    </svg>
+                </div>
+                <div class="bg-white border border-slate-200/80 px-4 py-3.5 rounded-2xl rounded-tl-sm shadow-sm flex items-center gap-1.5">
+                    <span class="w-2 h-2 bg-indigo-500 rounded-full typing-dot"></span>
+                    <span class="w-2 h-2 bg-indigo-500 rounded-full typing-dot"></span>
+                    <span class="w-2 h-2 bg-indigo-500 rounded-full typing-dot"></span>
+                </div>
+            `;
+            chatContainer.appendChild(indicator);
+            scrollToBottom();
+        }
+
+        // Hàm xóa hiệu ứng đang gõ
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        // Hàm gọi API Gemini với cơ chế thử lại (Exponential Backoff)
+        async function fetchGeminiResponse(userText) {
+            if (!apiKey || apiKey === "DAN_GEMINI_API_KEY_CUA_BAN_VAO_DAY") {
+                return "Bạn chưa điền Gemini API key vào biến `apiKey` trong file HTML. Hãy mở file `index.html` và dán API key của bạn vào nhé!";
+            }
+
+            conversationHistory.push({
+                role: "user",
+                parts: [{ text: userText }]
+            });
+
+            const payload = {
+                contents: conversationHistory,
+                systemInstruction: systemInstruction
+            };
+
+            const maxRetries = 3;
+            let delay = 1000;
+
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        const errMsg = errData?.error?.message || `HTTP ${response.status}`;
+                        throw new Error(errMsg);
+                    }
+
+                    const result = await response.json();
+                    const replyText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (replyText) {
+                        conversationHistory.push({
+                            role: "model",
+                            parts: [{ text: replyText }]
+                        });
+                        return replyText;
+                    } else {
+                        throw new Error("Không nhận được nội dung phản hồi từ AI.");
+                    }
+                } catch (error) {
+                    if (attempt === maxRetries) {
+                        conversationHistory.pop();
+                        return `Xin lỗi, kết nối đến máy chủ AI đang gặp gián đoạn (${error.message}). Bạn vui lòng thử lại sau giây lát nhé!`;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // Xử lý gửi tin nhắn
+        async function handleSendMessage(text) {
+            const trimmedText = text.trim();
+            if (!trimmedText || isGenerating) return;
+
+            isGenerating = true;
+            sendBtn.disabled = true;
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+
+            appendMessage('user', trimmedText);
+            showTypingIndicator();
+
+            const aiReply = await fetchGeminiResponse(trimmedText);
+
+            removeTypingIndicator();
+            appendMessage('ai', aiReply);
+
+            isGenerating = false;
+            sendBtn.disabled = false;
+            messageInput.focus();
+        }
+
+        // Sự kiện submit form
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            handleSendMessage(messageInput.value);
+        });
+
+        // Sự kiện nhấn vào các nút gợi ý nhanh
+        quickPromptBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const promptText = btn.textContent.replace(/^[^\w\sÀ-ỹ]+\s*/, '').trim();
+                handleSendMessage(promptText);
+            });
+        });
+
+        // Sự kiện xóa đoạn chat
+        clearChatBtn.addEventListener('click', () => {
+            if (isGenerating) return;
+            conversationHistory = [];
+            renderWelcomeMessage();
+            showToast('Đã bắt đầu cuộc trò chuyện mới');
+        });
+
+        // Khởi tạo giao diện ban đầu
+        window.addEventListener('DOMContentLoaded', () => {
+            renderWelcomeMessage();
+        });
+    </script>
+</body>
+</html>
